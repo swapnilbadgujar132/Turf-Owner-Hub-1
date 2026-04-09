@@ -198,7 +198,7 @@ export default function Wallet() {
           <Ionicons name="football-outline" size={24} color="#64748b" />
           <Text style={styles.navText}>Browse</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/customer/wallet')}>
+        <TouchableOpacity style={styles.navItem} onPress={() => router.replace('/customer/wallet')}>
           <Ionicons name="wallet" size={24} color="#10b981" />
           <Text style={styles.navTextActive}>Wallet</Text>
         </TouchableOpacity>
