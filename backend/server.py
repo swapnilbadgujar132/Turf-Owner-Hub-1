@@ -791,13 +791,283 @@ async def cancel_booking(booking_id: str, current_user: dict = Depends(get_curre
         "refundPercentage": refund_percentage
     }
 
-# Keep existing endpoints (staff, reports, etc.)
+# Staff Management
+class StaffCreate(BaseModel):
+    email: EmailStr
+    password: str
+    name: str
+    phone: str
+
 @api_router.post("/staff")
-async def create_staff(staff_data, current_user: dict = Depends(get_current_user)):
+async def create_staff(staff_data: StaffCreate, current_user: dict = Depends(get_current_user)):
+    """Create staff member (Owner only)"""
     if current_user['role'] != 'owner':
         raise HTTPException(status_code=403, detail="Only owners can create staff")
-    # Implementation same as before
-    pass
+    
+    # Check if email exists
+    existing_user = await db.users.find_one({"email": staff_data.email})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    user_dict = staff_data.dict()
+    user_dict['password'] = hash_password(staff_data.password)
+    user_dict['role'] = 'staff'
+    user_dict['ownerId'] = ObjectId(current_user['_id'])
+    user_dict['walletBalance'] = 0.0
+    user_dict['createdAt'] = datetime.utcnow()
+    
+    result = await db.users.insert_one(user_dict)
+    
+    return {
+        "id": str(result.inserted_id),
+        "email": staff_data.email,
+        "name": staff_data.name,
+        "phone": staff_data.phone,
+        "role": "staff",
+        "ownerId": current_user['_id']
+    }
+
+@api_router.get("/staff/my-staff")
+async def get_my_staff(current_user: dict = Depends(get_current_user)):
+    """Get all staff members (Owner only)"""
+    if current_user['role'] != 'owner':
+        raise HTTPException(status_code=403, detail="Only owners can access this")
+    
+    staff_list = await db.users.find({
+        "ownerId": ObjectId(current_user['_id']),
+        "role": "staff"
+    }).to_list(1000)
+    
+    result = []
+    for staff in staff_list:
+        result.append({
+            "id": str(staff['_id']),
+            "email": staff['email'],
+            "name": staff['name'],
+            "phone": staff['phone'],
+            "role": staff['role'],
+            "ownerId": current_user['_id']
+        })
+    
+    return result
+
+# Turf Routes - Missing endpoints
+@api_router.get("/turfs/my-turfs")
+async def get_my_turfs(current_user: dict = Depends(get_current_user)):
+    """Get owner's turfs"""
+    if current_user['role'] != 'owner':
+        raise HTTPException(status_code=403, detail="Only owners can access this")
+    
+    turfs = await db.turfs.find({"ownerId": ObjectId(current_user['_id'])}).to_list(1000)
+    result = []
+    
+    for turf in turfs:
+        result.append({
+            "id": str(turf['_id']),
+            "ownerId": current_user['_id'],
+            "ownerName": current_user['name'],
+            "ownerPhone": current_user['phone'],
+            "name": turf['name'],
+            "description": turf['description'],
+            "location": turf.get('location', {}),
+            "images": turf['images'],
+            "pricePerHour": turf['pricePerHour'],
+            "advancePayment": turf.get('advancePayment'),
+            "pricingReason": turf.get('pricingReason', ''),
+            "amenities": turf['amenities'],
+            "isActive": turf['isActive'],
+            "averageRating": turf.get('averageRating', 0.0),
+            "totalReviews": turf.get('totalReviews', 0),
+            "createdAt": turf['createdAt']
+        })
+    
+    return result
+
+@api_router.get("/turfs/owner-turfs")
+async def get_owner_turfs(current_user: dict = Depends(get_current_user)):
+    """Get owner's turfs (for staff)"""
+    if current_user['role'] != 'staff':
+        raise HTTPException(status_code=403, detail="Only staff can access this")
+    
+    if not current_user.get('ownerId'):
+        raise HTTPException(status_code=400, detail="Staff not associated with any owner")
+    
+    owner = await db.users.find_one({"_id": ObjectId(current_user['ownerId'])})
+    turfs = await db.turfs.find({
+        "ownerId": ObjectId(current_user['ownerId']),
+        "isActive": True
+    }).to_list(1000)
+    
+    result = []
+    for turf in turfs:
+        result.append({
+            "id": str(turf['_id']),
+            "ownerId": current_user['ownerId'],
+            "ownerName": owner['name'] if owner else "Unknown",
+            "ownerPhone": owner['phone'] if owner else "",
+            "name": turf['name'],
+            "description": turf['description'],
+            "location": turf.get('location', {}),
+            "images": turf['images'],
+            "pricePerHour": turf['pricePerHour'],
+            "advancePayment": turf.get('advancePayment'),
+            "pricingReason": turf.get('pricingReason', ''),
+            "amenities": turf['amenities'],
+            "isActive": turf['isActive'],
+            "averageRating": turf.get('averageRating', 0.0),
+            "totalReviews": turf.get('totalReviews', 0),
+            "createdAt": turf['createdAt']
+        })
+    
+    return result
+
+@api_router.get("/turfs/{turf_id}")
+async def get_turf(turf_id: str):
+    """Get single turf details"""
+    turf = await db.turfs.find_one({"_id": ObjectId(turf_id)})
+    if not turf:
+        raise HTTPException(status_code=404, detail="Turf not found")
+    
+    owner = await db.users.find_one({"_id": turf['ownerId']})
+    
+    return {
+        "id": str(turf['_id']),
+        "ownerId": str(turf['ownerId']),
+        "ownerName": owner['name'] if owner else "Unknown",
+        "ownerPhone": owner['phone'] if owner else "",
+        "name": turf['name'],
+        "description": turf['description'],
+        "location": turf.get('location', {}),
+        "images": turf['images'],
+        "pricePerHour": turf['pricePerHour'],
+        "advancePayment": turf.get('advancePayment'),
+        "pricingReason": turf.get('pricingReason', ''),
+        "amenities": turf['amenities'],
+        "isActive": turf['isActive'],
+        "averageRating": turf.get('averageRating', 0.0),
+        "totalReviews": turf.get('totalReviews', 0),
+        "operatingHours": turf.get('operatingHours', {"start": "06:00", "end": "23:00"}),
+        "createdAt": turf['createdAt']
+    }
+
+@api_router.put("/turfs/{turf_id}")
+async def update_turf(turf_id: str, turf_data: TurfUpdate, current_user: dict = Depends(get_current_user)):
+    """Update turf details"""
+    if current_user['role'] != 'owner':
+        raise HTTPException(status_code=403, detail="Only owners can update turfs")
+    
+    turf = await db.turfs.find_one({"_id": ObjectId(turf_id)})
+    if not turf:
+        raise HTTPException(status_code=404, detail="Turf not found")
+    
+    if str(turf['ownerId']) != current_user['_id']:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    update_data = {k: v for k, v in turf_data.dict().items() if v is not None}
+    if update_data:
+        await db.turfs.update_one({"_id": ObjectId(turf_id)}, {"$set": update_data})
+    
+    return {"message": "Turf updated successfully"}
+
+@api_router.delete("/turfs/{turf_id}")
+async def delete_turf(turf_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete turf (soft delete)"""
+    if current_user['role'] != 'owner':
+        raise HTTPException(status_code=403, detail="Only owners can delete turfs")
+    
+    turf = await db.turfs.find_one({"_id": ObjectId(turf_id)})
+    if not turf:
+        raise HTTPException(status_code=404, detail="Turf not found")
+    
+    if str(turf['ownerId']) != current_user['_id']:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    await db.turfs.update_one(
+        {"_id": ObjectId(turf_id)},
+        {"$set": {"isActive": False}}
+    )
+    
+    return {"message": "Turf deleted successfully"}
+
+# Reports
+@api_router.get("/reports/daily")
+async def get_daily_report(date: str, turfId: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+    """Get daily report"""
+    if current_user['role'] != 'owner':
+        raise HTTPException(status_code=403, detail="Only owners can access reports")
+    
+    query = {"date": date, "status": "confirmed"}
+    
+    if turfId:
+        turf = await db.turfs.find_one({"_id": ObjectId(turfId)})
+        if not turf or str(turf['ownerId']) != current_user['_id']:
+            raise HTTPException(status_code=403, detail="Not authorized")
+        query["turfId"] = ObjectId(turfId)
+    else:
+        turfs = await db.turfs.find({"ownerId": ObjectId(current_user['_id'])}).to_list(1000)
+        turf_ids = [turf['_id'] for turf in turfs]
+        query["turfId"] = {"$in": turf_ids}
+    
+    bookings = await db.bookings.find(query).to_list(1000)
+    
+    total_bookings = len(bookings)
+    total_revenue = sum(booking.get('finalPrice', 0) for booking in bookings)
+    total_discount = sum(booking.get('discount', 0) for booking in bookings)
+    
+    return {
+        "date": date,
+        "totalBookings": total_bookings,
+        "totalRevenue": total_revenue,
+        "totalDiscount": total_discount
+    }
+
+@api_router.get("/reports/monthly")
+async def get_monthly_report(month: int, year: int, turfId: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+    """Get monthly report"""
+    if current_user['role'] != 'owner':
+        raise HTTPException(status_code=403, detail="Only owners can access reports")
+    
+    start_date = f"{year}-{month:02d}-01"
+    if month == 12:
+        end_date = f"{year + 1}-01-01"
+    else:
+        end_date = f"{year}-{month + 1:02d}-01"
+    
+    query = {"date": {"$gte": start_date, "$lt": end_date}, "status": "confirmed"}
+    
+    if turfId:
+        turf = await db.turfs.find_one({"_id": ObjectId(turfId)})
+        if not turf or str(turf['ownerId']) != current_user['_id']:
+            raise HTTPException(status_code=403, detail="Not authorized")
+        query["turfId"] = ObjectId(turfId)
+    else:
+        turfs = await db.turfs.find({"ownerId": ObjectId(current_user['_id'])}).to_list(1000)
+        turf_ids = [turf['_id'] for turf in turfs]
+        query["turfId"] = {"$in": turf_ids}
+    
+    bookings = await db.bookings.find(query).to_list(1000)
+    
+    total_bookings = len(bookings)
+    total_revenue = sum(booking.get('finalPrice', 0) for booking in bookings)
+    total_discount = sum(booking.get('discount', 0) for booking in bookings)
+    
+    daily_stats = {}
+    for booking in bookings:
+        date = booking.get('date', '')
+        if date not in daily_stats:
+            daily_stats[date] = {"bookings": 0, "revenue": 0, "discount": 0}
+        daily_stats[date]['bookings'] += 1
+        daily_stats[date]['revenue'] += booking.get('finalPrice', 0)
+        daily_stats[date]['discount'] += booking.get('discount', 0)
+    
+    return {
+        "month": month,
+        "year": year,
+        "totalBookings": total_bookings,
+        "totalRevenue": total_revenue,
+        "totalDiscount": total_discount,
+        "dailyStats": daily_stats
+    }
 
 @api_router.get("/bookings/my-bookings")
 async def get_my_bookings(current_user: dict = Depends(get_current_user)):
