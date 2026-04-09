@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import api from '../../../utils/api';
+import api from '../utils';
 
 export default function OwnerBookings() {
   const router = useRouter();

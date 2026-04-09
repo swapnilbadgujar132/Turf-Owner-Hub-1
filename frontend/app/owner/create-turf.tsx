@@ -15,7 +15,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import api from '../../../utils/api';
+import api from '../utils';
 
 export default function CreateTurf() {
   const router = useRouter();
