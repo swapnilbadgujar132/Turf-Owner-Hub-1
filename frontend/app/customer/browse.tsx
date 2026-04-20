@@ -88,7 +88,7 @@ export default function CustomerBrowse() {
       <View style={styles.turfInfo}>
         <Text style={styles.turfName}>{item.name}</Text>
         <Text style={styles.turfLocation} numberOfLines={1}>
-          <Ionicons name="location" size={14} color="#64748b" /> {item.location}
+          <Ionicons name="location" size={14} color="#64748b" /> {item.location?.city || item.location?.address || 'Location not specified'}
         </Text>
         {item.pricingReason ? (
           <Text style={styles.pricingReason} numberOfLines={2}>
