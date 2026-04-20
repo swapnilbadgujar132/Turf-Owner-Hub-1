@@ -5,8 +5,13 @@ import { translations } from './translations';
 
 const i18n = new I18n(translations);
 
-// Set the locale once at the beginning of your app
-i18n.locale = Localization.locale;
+// Set the locale with proper fallback
+try {
+  const locale = Localization.locale || Localization.locales?.[0]?.languageCode || 'en';
+  i18n.locale = locale.split('-')[0]; // Get language code only (e.g., 'en' from 'en-US')
+} catch (error) {
+  i18n.locale = 'en'; // Fallback to English
+}
 
 // When a value is missing from a language it'll fallback to another language with the key present
 i18n.enableFallback = true;
