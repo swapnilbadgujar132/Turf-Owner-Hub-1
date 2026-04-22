@@ -119,6 +119,10 @@ export default function CustomerBookings() {
           <Ionicons name="calendar" size={24} color="#10b981" />
           <Text style={styles.navTextActive}>My Bookings</Text>
         </TouchableOpacity>
+        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/customer/wallet')}>
+          <Ionicons name="wallet-outline" size={24} color="#64748b" />
+          <Text style={styles.navText}>Wallet</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );

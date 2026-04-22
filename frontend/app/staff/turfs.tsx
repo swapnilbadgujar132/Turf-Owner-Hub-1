@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../utils';
+import LocationText from '../../components/LocationText';
 
 export default function StaffTurfs() {
   const router = useRouter();
@@ -62,9 +63,9 @@ export default function StaffTurfs() {
     >
       <View style={styles.turfInfo}>
         <Text style={styles.turfName}>{item.name}</Text>
-        <Text style={styles.turfLocation} numberOfLines={1}>
-          <Ionicons name="location" size={14} color="#64748b" /> {item.location}
-        </Text>
+        <View style={styles.turfLocation}>
+          <LocationText location={item.location} />
+        </View>
         <View style={styles.turfFooter}>
           <Text style={styles.turfPrice}>₹{item.pricePerHour}/hr</Text>
           <TouchableOpacity

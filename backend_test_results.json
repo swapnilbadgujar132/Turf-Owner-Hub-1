@@ -1,0 +1,212 @@
+[
+  {
+    "name": "Create Mumbai turf",
+    "ok": true,
+    "detail": "200 {\"id\":\"69e5d7d8abffdc92d85b4851\",\"message\":\"Turf created successfully\"}"
+  },
+  {
+    "name": "POST /api/payments/create-order endpoint exists",
+    "ok": false,
+    "detail": "ENDPOINT MISSING (404). Backend creates razorpay orders only via /bookings/create (paymentMethod=online) and /wallet/add."
+  },
+  {
+    "name": "Razorpay order creation (via /wallet/add fallback)",
+    "ok": true,
+    "detail": "orderId=order_SffQtHdbhELqsD amount=500 INR -> 50000 paise on RZP"
+  },
+  {
+    "name": "Booking create with paymentMethod=online returns razorpay order",
+    "ok": true,
+    "detail": "booking=69e5d7d9abffdc92d85b4852 rzp=order_SffQtjnOpWRBDD amount=1200.0"
+  },
+  {
+    "name": "POST /payments/verify rejects invalid signature with 400",
+    "ok": true,
+    "detail": "400 {\"detail\":\"Payment verification failed: Razorpay Signature Verification Failed\"}"
+  },
+  {
+    "name": "Owner create coupon",
+    "ok": true,
+    "detail": "200 {\"id\":\"69e5d7daabffdc92d85b4853\",\"message\":\"Coupon created successfully\"}"
+  },
+  {
+    "name": "GET /api/coupons/validate?code=&amount= (query-style per review)",
+    "ok": false,
+    "detail": "ENDPOINT CONTRACT MISMATCH: backend exposes /coupons/validate/{code} (path). No `amount` param, no discountedAmount in response."
+  },
+  {
+    "name": "GET /coupons/validate/{code} (actual backend)",
+    "ok": true,
+    "detail": "200 {\"_id\":\"69e5d7daabffdc92d85b4853\",\"code\":\"TEST666E21\",\"discountType\":\"percentage\",\"discountValue\":20.0,\"minBookingAmount\":100.0,\"maxDiscount\":500.0,\"validFrom\":\"2026-04-20T06:38:01.936000\",\"validTill\""
+  },
+  {
+    "name": "Invalid coupon \u2192 404",
+    "ok": true,
+    "detail": "404"
+  },
+  {
+    "name": "POST /api/coupons/apply endpoint",
+    "ok": false,
+    "detail": "ENDPOINT MISSING: not implemented standalone. Coupon application is done via `couponCode` in /bookings/create."
+  },
+  {
+    "name": "Coupon applied during booking (2hr * 1200 \u2212 20% = 1920)",
+    "ok": true,
+    "detail": "amount=1920.0 expected=1920"
+  },
+  {
+    "name": "GET /wallet/balance",
+    "ok": true,
+    "detail": "200 {\"balance\":0.0}"
+  },
+  {
+    "name": "GET /wallet/transactions returns list",
+    "ok": true,
+    "detail": "200 count=0"
+  },
+  {
+    "name": "POST /wallet/add returns Razorpay order",
+    "ok": true,
+    "detail": "Minor: Review expected direct credit, but backend returns Razorpay order (orderId). Direct credit only after /wallet/credit with verified signature."
+  },
+  {
+    "name": "Wallet balance reflects credit",
+    "ok": true,
+    "detail": "before=0.0 after_db_credit=3000.0"
+  },
+  {
+    "name": "Wallet booking debits correct amount",
+    "ok": true,
+    "detail": "before=3000.0 after=1800.0 expected=1800.0"
+  },
+  {
+    "name": "Wallet booking status='confirmed' and paymentStatus='paid'",
+    "ok": true,
+    "detail": "status=confirmed payment=paid"
+  },
+  {
+    "name": "POST /bookings/{id}/cancel",
+    "ok": true,
+    "detail": "200 {\"message\":\"Booking cancelled successfully\",\"refundAmount\":1200.0,\"refundPercentage\":100}"
+  },
+  {
+    "name": "Cancel response has refundAmount/refundPercentage",
+    "ok": true,
+    "detail": "{'message': 'Booking cancelled successfully', 'refundAmount': 1200.0, 'refundPercentage': 100}"
+  },
+  {
+    "name": "Wallet credited with refund (100%)",
+    "ok": true,
+    "detail": "before=1800.0 after=3000.0 credited=1200.0 expected=1200.0"
+  },
+  {
+    "name": "Cancelled booking status='cancelled'",
+    "ok": true,
+    "detail": "status=cancelled"
+  },
+  {
+    "name": "Refund transaction logged in wallet_transactions",
+    "ok": true,
+    "detail": "latest_descs=['Refund for cancelled booking (100%)', 'Booking payment for Andheri Sports Arena', 'Test credit (simulates verified recharge)']"
+  },
+  {
+    "name": "Cancel already-cancelled booking \u2192 400",
+    "ok": true,
+    "detail": "400"
+  },
+  {
+    "name": "Review blocked when no 'completed' booking exists (expect 403)",
+    "ok": true,
+    "detail": "403 {\"detail\":\"You can only review turfs you have booked\"}"
+  },
+  {
+    "name": "Review allowed after completed booking",
+    "ok": true,
+    "detail": "200 {\"id\":\"69e5d7dcabffdc92d85b4858\",\"message\":\"Review added successfully\"}"
+  },
+  {
+    "name": "GET /reviews/{turf_id} returns list",
+    "ok": true,
+    "detail": "count=1"
+  },
+  {
+    "name": "Turf avg rating + total updated after review",
+    "ok": true,
+    "detail": "avg=5.0 total=1"
+  },
+  {
+    "name": "POST /api/bookings/lock-slot exists",
+    "ok": false,
+    "detail": "ENDPOINT PATH MISMATCH: backend uses /api/slots/lock, not /api/bookings/lock-slot."
+  },
+  {
+    "name": "Customer locks slot",
+    "ok": true,
+    "detail": "200 {\"lockedSlots\":[{\"lockId\":\"69e5d7dcabffdc92d85b4859\",\"slot\":{\"date\":\"2026-05-05\",\"startTime\":\"12:00\",\"endTime\":\"13:00\"},\"expiresAt\":\"2026-04-20T07:43:04.703028\"}],\"message\":\"Slots locked for 5 minutes"
+  },
+  {
+    "name": "Second customer blocked with 409",
+    "ok": true,
+    "detail": "409 {\"detail\":\"Slot 12:00-13:00 is already locked\"}"
+  },
+  {
+    "name": "Staff bypasses existing customer lock",
+    "ok": true,
+    "detail": "200 {\"lockedSlots\":[{\"lockId\":\"69e5d7dcabffdc92d85b485a\",\"slot\":{\"date\":\"2026-05-05\",\"startTime\":\"12:00\",\"endTime\":\"13:00\"},\"expiresAt\":\"2026-04-20T08:08:"
+  },
+  {
+    "name": "Customer blocked when staff holds lock",
+    "ok": true,
+    "detail": "409"
+  },
+  {
+    "name": "Owner bypasses existing lock",
+    "ok": true,
+    "detail": "200"
+  },
+  {
+    "name": "/slots/available marks locked slot status='locked'",
+    "ok": true,
+    "detail": "slot 12:00 status=locked"
+  },
+  {
+    "name": "Customer lock lasts ~5 minutes",
+    "ok": true,
+    "detail": "duration=5.00min"
+  },
+  {
+    "name": "GET /turfs?city=Mumbai returns only Mumbai",
+    "ok": true,
+    "detail": "count=1 cities=['Mumbai']"
+  },
+  {
+    "name": "Case-insensitive city filter works",
+    "ok": true,
+    "detail": "count=1"
+  },
+  {
+    "name": "GET /turfs?lat=&lng=&radius= (review-spec param names)",
+    "ok": true,
+    "detail": "200 \u2014 NOTE: backend signature uses ?latitude=&longitude=&radius=. lat/lng are silently ignored so filter is not applied."
+  },
+  {
+    "name": "Radius filter",
+    "ok": false,
+    "detail": "500"
+  },
+  {
+    "name": "GET /turfs handles legacy string location without crashing",
+    "ok": true,
+    "detail": "count=4"
+  },
+  {
+    "name": "Legacy string-location turf behavior on city filter",
+    "ok": true,
+    "detail": "Legacy turf NOT discoverable via city filter (expected NOT \u2014 `location.city` query cannot match plain string)"
+  },
+  {
+    "name": "Coord filter doesn't crash with legacy string-location in DB",
+    "ok": false,
+    "detail": "500 Internal Server Error"
+  }
+]

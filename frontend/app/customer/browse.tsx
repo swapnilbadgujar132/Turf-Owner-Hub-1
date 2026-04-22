@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../utils';
+import LocationText, { formatLocation } from '../../components/LocationText';
 
 export default function CustomerBrowse() {
   const router = useRouter();
@@ -47,8 +48,8 @@ export default function CustomerBrowse() {
     } else {
       const filtered = turfs.filter(
         (turf: any) =>
-          turf.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          turf.location.toLowerCase().includes(searchQuery.toLowerCase())
+          (turf.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+          formatLocation(turf.location, true, '').toLowerCase().includes(searchQuery.toLowerCase())
       );
       setFilteredTurfs(filtered);
     }
@@ -87,9 +88,9 @@ export default function CustomerBrowse() {
       )}
       <View style={styles.turfInfo}>
         <Text style={styles.turfName}>{item.name}</Text>
-        <Text style={styles.turfLocation} numberOfLines={1}>
-          <Ionicons name="location" size={14} color="#64748b" /> {item.location?.city || item.location?.address || 'Location not specified'}
-        </Text>
+        <View style={styles.turfLocation}>
+          <LocationText location={item.location} />
+        </View>
         {item.pricingReason ? (
           <Text style={styles.pricingReason} numberOfLines={2}>
             {item.pricingReason}
@@ -173,6 +174,10 @@ export default function CustomerBrowse() {
         <TouchableOpacity style={styles.navItem} onPress={() => router.push('/customer/bookings')}>
           <Ionicons name="calendar-outline" size={24} color="#64748b" />
           <Text style={styles.navText}>My Bookings</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/customer/wallet')}>
+          <Ionicons name="wallet-outline" size={24} color="#64748b" />
+          <Text style={styles.navText}>Wallet</Text>
         </TouchableOpacity>
       </View>
     </View>

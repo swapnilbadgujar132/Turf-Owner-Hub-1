@@ -23,8 +23,12 @@ export default function CreateTurf() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    location: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
     pricePerHour: '',
+    advancePayment: '',
     pricingReason: '',
     amenities: '',
   });
@@ -55,14 +59,20 @@ export default function CreateTurf() {
   };
 
   const handleCreate = async () => {
-    if (!formData.name || !formData.location || !formData.pricePerHour) {
-      Alert.alert('Error', 'Please fill all required fields');
+    if (!formData.name || !formData.address || !formData.city || !formData.state || !formData.pincode || !formData.pricePerHour) {
+      Alert.alert('Error', 'Please fill all required fields (Name, Address, City, State, Pincode, Price)');
       return;
     }
 
     const price = parseFloat(formData.pricePerHour);
     if (isNaN(price) || price <= 0) {
       Alert.alert('Error', 'Please enter a valid price');
+      return;
+    }
+
+    const advance = formData.advancePayment ? parseFloat(formData.advancePayment) : undefined;
+    if (advance !== undefined && (isNaN(advance) || advance < 0 || advance > price)) {
+      Alert.alert('Error', 'Advance payment must be between 0 and the hourly price');
       return;
     }
 
@@ -76,8 +86,14 @@ export default function CreateTurf() {
       await api.post('/turfs', {
         name: formData.name,
         description: formData.description,
-        location: formData.location,
+        location: {
+          address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          pincode: formData.pincode,
+        },
         pricePerHour: price,
+        advancePayment: advance,
         pricingReason: formData.pricingReason,
         amenities: amenitiesArray,
         images: images,
@@ -136,13 +152,49 @@ export default function CreateTurf() {
           </View>
 
           <View style={styles.fieldContainer}>
-            <Text style={styles.label}>Location *</Text>
+            <Text style={styles.label}>Address *</Text>
             <TextInput
               style={styles.input}
-              placeholder="Enter location"
+              placeholder="Street / building / landmark"
               placeholderTextColor="#64748b"
-              value={formData.location}
-              onChangeText={(text) => setFormData({ ...formData, location: text })}
+              value={formData.address}
+              onChangeText={(text) => setFormData({ ...formData, address: text })}
+            />
+          </View>
+
+          <View style={styles.rowFields}>
+            <View style={[styles.fieldContainer, { flex: 1 }]}>
+              <Text style={styles.label}>City *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g., Mumbai"
+                placeholderTextColor="#64748b"
+                value={formData.city}
+                onChangeText={(text) => setFormData({ ...formData, city: text })}
+              />
+            </View>
+            <View style={[styles.fieldContainer, { flex: 1 }]}>
+              <Text style={styles.label}>State *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g., Maharashtra"
+                placeholderTextColor="#64748b"
+                value={formData.state}
+                onChangeText={(text) => setFormData({ ...formData, state: text })}
+              />
+            </View>
+          </View>
+
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Pincode *</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g., 400001"
+              placeholderTextColor="#64748b"
+              value={formData.pincode}
+              onChangeText={(text) => setFormData({ ...formData, pincode: text })}
+              keyboardType="numeric"
+              maxLength={6}
             />
           </View>
 
@@ -154,6 +206,18 @@ export default function CreateTurf() {
               placeholderTextColor="#64748b"
               value={formData.pricePerHour}
               onChangeText={(text) => setFormData({ ...formData, pricePerHour: text })}
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Advance Payment (₹)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g., 200 (leave blank for no advance)"
+              placeholderTextColor="#64748b"
+              value={formData.advancePayment}
+              onChangeText={(text) => setFormData({ ...formData, advancePayment: text })}
               keyboardType="numeric"
             />
           </View>
@@ -246,6 +310,10 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: 20,
+  },
+  rowFields: {
+    flexDirection: 'row',
+    gap: 12,
   },
   fieldContainer: {
     gap: 8,

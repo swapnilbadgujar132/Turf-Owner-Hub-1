@@ -13,6 +13,7 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../utils';
+import LocationText from '../../components/LocationText';
 
 export default function CustomerTurfDetails() {
   const router = useRouter();
@@ -83,8 +84,7 @@ export default function CustomerTurfDetails() {
           <Text style={styles.name}>{turf.name}</Text>
 
           <View style={styles.infoRow}>
-            <Ionicons name="location" size={20} color="#10b981" />
-            <Text style={styles.location}>{turf.location}</Text>
+            <LocationText location={turf.location} detailed iconColor="#10b981" iconSize={20} style={styles.location} numberOfLines={3} />
           </View>
 
           <View style={styles.priceCard}>
